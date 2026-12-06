@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      # valores falsos: o CI nao conecta no banco (so gera o Prisma Client e roda testes unitarios)
+      DATABASE_URL: postgresql://user:pass@localhost:5432/db
+      DIRECT_URL: postgresql://user:pass@localhost:5432/db
+      JWT_SECRET: segredo-de-teste-com-mais-de-16-caracteres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - name: Checagem de tipos
+        run: npm run typecheck
+      - name: Testes unitarios
+        run: npm test

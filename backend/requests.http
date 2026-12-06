@@ -1,0 +1,103 @@
+### Use a extensao "REST Client" (humao.rest-client) no VS Code.
+### Clique em "Send Request" acima de cada bloco, EM ORDEM.
+
+@baseUrl = http://localhost:3333
+
+### 0. Saude
+GET {{baseUrl}}/health
+
+### 1. Cadastro (RF01)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{ "nome": "Loja Teste", "email": "loja@teste.com", "senha": "12345678" }
+
+### 2. Login
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "loja@teste.com", "senha": "12345678" }
+
+###
+@token = {{login.response.body.token}}
+
+### 3. Cadastrar produto (RF02)
+# @name produto
+POST {{baseUrl}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nome": "Coca 2L", "preco_custo": 6, "preco_venda": 10, "quantidade_estoque": 5, "estoque_minimo": 5 }
+
+### 4. Entrada de mercadoria (RF03)
+POST {{baseUrl}}/stock/entries
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "produto_id": "{{produto.response.body.id}}", "quantidade": 20, "observacao": "Reposicao" }
+
+### 5. Cadastrar cliente (RF05)
+# @name cliente
+POST {{baseUrl}}/customers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nome": "Maria", "telefone": "88999999999", "limite_credito": 100 }
+
+### 6. Venda fiado com varios itens (RF04 + RF06)
+# @name venda
+POST {{baseUrl}}/sales
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "forma_pagamento": "fiado",
+  "cliente_id": "{{cliente.response.body.id}}",
+  "itens": [ { "produto_id": "{{produto.response.body.id}}", "quantidade": 3 } ]
+}
+
+### 7. Venda a vista
+POST {{baseUrl}}/sales
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "forma_pagamento": "a_vista", "itens": [ { "produto_id": "{{produto.response.body.id}}", "quantidade": 2 } ] }
+
+### 8. Saldo do cliente (esperado: 30.00)
+GET {{baseUrl}}/customers/{{cliente.response.body.id}}/balance
+Authorization: Bearer {{token}}
+
+### 9. Pagamento de fiado (RF06)
+POST {{baseUrl}}/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "cliente_id": "{{cliente.response.body.id}}", "valor": 10 }
+
+### 10. Quem esta devendo
+GET {{baseUrl}}/customers/debtors
+Authorization: Bearer {{token}}
+
+### 11. Estoque baixo
+GET {{baseUrl}}/stock/low
+Authorization: Bearer {{token}}
+
+### 12. Painel resumo (RF07)
+GET {{baseUrl}}/dashboard
+Authorization: Bearer {{token}}
+
+### 13. Listar vendas do mes
+GET {{baseUrl}}/sales?de=2026-11-01&ate=2026-11-30
+Authorization: Bearer {{token}}
+
+### 14. Editar produto
+PATCH {{baseUrl}}/products/{{produto.response.body.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "preco_venda": 11.5 }
+
+### 15. Excluir (desativa) produto
+DELETE {{baseUrl}}/products/{{produto.response.body.id}}
+Authorization: Bearer {{token}}
